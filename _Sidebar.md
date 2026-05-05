@@ -1,6 +1,16 @@
 ### 🎛️ zeus-plughost
 
 - **[Home](Home)**
+
+### 🚀 Quick start
+
+Step-by-step, ~2–5 min:
+
+- 🅰️ [Pre-built tarball](Connecting-to-Zeus#path-a--pre-built-tarball-linux-x86_64)
+- 🅱️ [Build from source](Connecting-to-Zeus#path-b--build-from-source)
+
+### 📖 Pages
+
 - 🛠️ **[Installation](Installation)**
 - 🔌 **[Connecting to Zeus](Connecting-to-Zeus)**
 - 🎚️ **[Plugin Guide](Plugin-Guide)**

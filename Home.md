@@ -18,11 +18,16 @@ chain.
 
 ## Quick navigation
 
+> 🚀 **Just want to get running?** Jump to the step-by-step end-to-end
+> setup on the [Connecting to Zeus](Connecting-to-Zeus#end-to-end-setup)
+> page. Pick **Path A** (pre-built tarball, ~2 min) or **Path B**
+> (build from source, ~5 min) and follow the numbered checklist.
+
 | Page | What's in it |
 |------|--------------|
-| 🛠️ **[Installation](Installation)** | Pre-built tarball install, build-from-source, dependencies, where the binary lands |
-| 🔌 **[Connecting to Zeus](Connecting-to-Zeus)** | How Zeus finds the sidecar, environment variables, sibling-checkout convention, capability check |
-| 🎛️ **[Plugin Guide](Plugin-Guide)** | Supported formats, where to put your plugins, tested plugins, known issues |
+| 🚀 **[Connecting to Zeus](Connecting-to-Zeus)** | **Step-by-step end-to-end setup**, sidecar resolution order, environment variables, `/api/capabilities` check |
+| 🛠️ **[Installation](Installation)** | Pre-built tarball detail, build-from-source detail, dependencies, where the binary lands, updating, uninstalling |
+| 🎛️ **[Plugin Guide](Plugin-Guide)** | Supported formats, where Zeus scans for plugins, tested plugins, known plugin issues |
 | 🩺 **[Troubleshooting](Troubleshooting)** | "VST Host submenu missing", "editor won't open", "plugin loads but no audio", and more |
 
 ---

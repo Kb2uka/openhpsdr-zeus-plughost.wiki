@@ -1,17 +1,185 @@
 # Connecting to Zeus
 
-Once `zeus-plughost` is installed, Zeus needs to be able to find it. This
-page explains:
+Zero-to-running step-by-step, then full reference detail. **Pick a path** —
+**A** is the fastest (pre-built tarball, ~2 minutes), **B** is for developers
+or anyone tracking `main`.
 
-- [How Zeus locates the sidecar](#sidecar-resolution-order) (resolution order)
-- [Each lookup path in detail](#1-zeus_plughost_bin-environment-variable)
-- [How to verify Zeus picked it up](#verifying-zeus-found-the-sidecar) (the `/api/capabilities` check)
-- [The TX Audio Tools → VST Host submenu](#the-vst-host-submenu)
+- 🅰️ [End-to-end setup, Path A: pre-built tarball (recommended)](#path-a--pre-built-tarball-linux-x86_64)
+- 🅱️ [End-to-end setup, Path B: build from source](#path-b--build-from-source)
+- 📚 Reference detail:
+  - [Sidecar resolution order](#sidecar-resolution-order)
+  - [Each lookup path explained](#1-zeus_plughost_bin-environment-variable)
+  - [Verifying Zeus found the sidecar](#verifying-zeus-found-the-sidecar)
+  - [The VST Host submenu](#the-vst-host-submenu)
 
 > 🔗 **See also:** the parent Zeus project's wiki page on the host —
 > [openhpsdr-zeus wiki: VST Host](https://github.com/brianbruff/openhpsdr-zeus/wiki/VST-Host)
 > — covers the operator-facing UI side. This page is the install-and-launch
 > side.
+
+---
+
+## End-to-end setup
+
+Both paths land at the same place: Zeus's **TX Audio Tools → VST Host**
+submenu lit up, ready to load plugins. Pick the path that matches your
+preference.
+
+### Path A — Pre-built tarball (Linux x86_64)
+
+> ⏱️ ~2 minutes start to finish. Recommended for most operators.
+
+- [ ] **1. Download the latest release tarball + checksum.**
+      Replace `VERSION` if a newer release is out — see the [Releases page](https://github.com/Kb2uka/openhpsdr-zeus-plughost/releases).
+      ```bash
+      VERSION=v0.1.0
+      cd /tmp
+      curl -LO "https://github.com/Kb2uka/openhpsdr-zeus-plughost/releases/download/${VERSION}/zeus-plughost-${VERSION}-linux-x86_64.tar.gz"
+      curl -LO "https://github.com/Kb2uka/openhpsdr-zeus-plughost/releases/download/${VERSION}/zeus-plughost-${VERSION}-linux-x86_64.tar.gz.sha256"
+      ```
+
+- [ ] **2. Verify the checksum.**
+      ```bash
+      sha256sum -c "zeus-plughost-${VERSION}-linux-x86_64.tar.gz.sha256"
+      # → zeus-plughost-v0.1.0-linux-x86_64.tar.gz: OK
+      ```
+
+- [ ] **3. Unpack the tarball.**
+      ```bash
+      tar xzf "zeus-plughost-${VERSION}-linux-x86_64.tar.gz"
+      cd "zeus-plughost-${VERSION}-linux-x86_64"
+      ```
+
+- [ ] **4. Install the binary to `/usr/local/bin`.**
+      ```bash
+      sudo install -m 755 zeus-plughost /usr/local/bin/
+      ```
+
+- [ ] **5. Sanity-check the binary runs.**
+      ```bash
+      zeus-plughost --help
+      # zeus-plughost — VST3/CLAP/VST2 host sidecar for OpenHPSDR Zeus
+      ```
+
+- [ ] **6. Start Zeus** the way you normally do
+      (`dotnet run --project Zeus.Server`, your systemd unit, etc.).
+
+- [ ] **7. Confirm Zeus found the sidecar** by hitting the capabilities
+      endpoint. *This is the moment of truth.*
+      ```bash
+      curl -s http://localhost:6060/api/capabilities | jq .features.vstHost
+      ```
+      Expected:
+      ```json
+      {
+        "available": true,
+        "reason": null,
+        "sidecarPath": "/usr/local/bin/zeus-plughost"
+      }
+      ```
+      🎉 If `available: true`, you're done. If not, see
+      [Troubleshooting → vstHost.available is false](Troubleshooting#vsthostavailable-is-false).
+
+- [ ] **8. Open the UI: TX Audio Tools → VST Host.**
+      The VST Host submenu lights up next to the CFC submenu inside the
+      TX Audio Tools panel. From there: load plugins, build a chain,
+      open editors. See the [Plugin Guide](Plugin-Guide) for what to
+      load.
+
+**Why Zeus finds the binary:** step 4 puts `zeus-plughost` in
+`/usr/local/bin`, which is on your `PATH`. Zeus's `SidecarLocator`
+falls back to a `PATH` lookup as its last resort, so this install
+"just works" with no environment variables and no configuration.
+
+---
+
+### Path B — Build from source
+
+> ⏱️ ~5 minutes (depending on your CPU). Required on Windows / macOS,
+> useful on Linux for development.
+
+- [ ] **1. Install build dependencies.** Pick your distro:
+      ```bash
+      # Debian / Ubuntu
+      sudo apt-get install -y build-essential cmake libx11-dev git
+
+      # Fedora
+      sudo dnf install -y gcc-c++ make cmake libX11-devel git
+
+      # Arch
+      sudo pacman -S --needed base-devel cmake libx11 git
+      ```
+      ⚠️ **CMake ≥ 3.25 is required.** Ubuntu 22.04 ships 3.22 — see the
+      [Installation page](Installation#prerequisites) for upgrade options.
+
+- [ ] **2. Pick a parent directory and clone as a sibling of `openhpsdr-zeus`.**
+      This is what makes Zeus's sibling-checkout auto-detection work.
+      ```bash
+      # If you don't already have openhpsdr-zeus checked out, do that first
+      # in the same parent directory.
+      cd ~/Projects        # or wherever you keep openhpsdr-zeus
+      git clone --recurse-submodules https://github.com/Kb2uka/openhpsdr-zeus-plughost.git
+      ```
+      The result should look like:
+      ```
+      ~/Projects/
+      ├── openhpsdr-zeus/                  ← already there
+      └── openhpsdr-zeus-plughost/         ← just cloned
+      ```
+
+- [ ] **3. Configure with CMake.**
+      ```bash
+      cd openhpsdr-zeus-plughost
+      cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      ```
+
+- [ ] **4. Compile.**
+      ```bash
+      cmake --build build -j"$(nproc)"
+      ```
+
+- [ ] **5. The binary lands at:**
+      ```
+      ~/Projects/openhpsdr-zeus-plughost/build/zeus-plughost
+      ```
+      (or `zeus-plughost.exe` on Windows). No install step needed —
+      Zeus picks it up directly from the build directory.
+
+- [ ] **6. Sanity-check the build.**
+      ```bash
+      ./build/zeus-plughost --help
+      ```
+
+- [ ] **7. Start Zeus** from its own checkout
+      (`cd ~/Projects/openhpsdr-zeus && dotnet run --project Zeus.Server`).
+
+- [ ] **8. Confirm Zeus found the sidecar.**
+      ```bash
+      curl -s http://localhost:6060/api/capabilities | jq .features.vstHost
+      ```
+      Expected:
+      ```json
+      {
+        "available": true,
+        "reason": null,
+        "sidecarPath": "/home/op/Projects/openhpsdr-zeus-plughost/build/zeus-plughost"
+      }
+      ```
+      🎉 If `available: true`, you're done.
+
+- [ ] **9. Open the UI: TX Audio Tools → VST Host.**
+
+**Why Zeus finds the binary:** Zeus's `SidecarLocator` walks up to 8
+levels from its own running binary directory looking for a sibling
+`openhpsdr-zeus-plughost/build/zeus-plughost`. With both repos under
+`~/Projects/` (or any common parent), the walk hits it on the way up
+the tree. No environment variable, no `PATH` install, no symlink — just
+"both repos under a common parent."
+
+If your layout doesn't put the two repos under a common parent (e.g. the
+sidecar is on a separate disk, or you have multiple builds you want to
+switch between), use the `ZEUS_PLUGHOST_BIN` override —
+[see below](#1-zeus_plughost_bin-environment-variable).
 
 ---
 
